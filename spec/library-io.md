@@ -113,6 +113,10 @@ The wire protocol is in [protocol/MDNS-Control.md](protocol/MDNS-Control.md).
 A caching HTTP proxy, with its cache and its metadata. An optional feature: the
 module requires the HTTP stack lazily.
 
+- **LIB-PROXY-1** — The proxy must listen on the loopback address only. It
+  forwards each request to each URL, so a wider address opens the loopback
+  services of the host to the network.
+
 <a id="lib-ssh"></a>
 
 ## Fugu::SSH

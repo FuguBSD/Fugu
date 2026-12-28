@@ -13,6 +13,7 @@ use FindBin    qw($RealBin);
 use lib "$RealBin/../../lib";
 use File::Temp qw(tempdir);
 use IO::Socket::INET;
+use POSIX ();
 
 # The cache maps a URL to a path with URI
 BEGIN {
@@ -26,6 +27,7 @@ use Fugu::File;
 use Fugu::Log;
 use Fugu::Pidfile;
 use Fugu::StateFile;
+use Fugu::Timeout;
 
 use_ok('Fugu::Proxy');
 
@@ -269,6 +271,61 @@ subtest 'the readiness probe tells a closed port from an open one' => sub {
 
 	close $listener;
 	is( $proxy->wait_ready(0), 0, 'a closed port is not ready' );
+};
+
+# The proxy forwards each request, so its listener must stay on the
+# loopback address, per LIB-PROXY-1. A socket names the address that
+# it binds, so the proof needs no second host.
+subtest 'the listener binds the loopback address only' => sub {
+	plan skip_all => 'HTTP::Daemon not available'
+	    unless eval { require HTTP::Daemon; 1 };
+
+	my $listener = Fugu::Proxy->_listen(0);
+	ok( defined $listener, 'the listener exists' ) or return;
+	is( $listener->sockhost, '127.0.0.1', 'on the loopback address' );
+	close $listener;
+};
+
+# The serve loop reads the address of its log line from the socket,
+# so the line proves the address that the child binds.
+subtest 'the serve loop listens on the loopback address' => sub {
+	plan skip_all => 'HTTP::Daemon or LWP::UserAgent not available'
+	    unless eval { require HTTP::Daemon; require LWP::UserAgent; 1 };
+
+	my $dir = tempdir( CLEANUP => 1 );
+	my $log = "$dir/proxy.log";
+
+	my $pid = fork // die "fork: $!";
+	if ( !$pid ) {
+		open STDERR, '>', $log or POSIX::_exit(2);
+		my $proxy = Fugu::Proxy->new(
+			cache   => cache(),
+			pidfile => Fugu::Pidfile->new( path => "$dir/proxy.pid" ),
+			store => Fugu::StateFile->new( path => "$dir/state.json" )
+			    ->load,
+			log => Fugu::Log->new( mode => 'stderr', level => 'info' ),
+		);
+
+		# The kernel picks the port, and the log line names it
+		POSIX::_exit( eval { $proxy->serve(0) } ? 0 : 1 );
+	}
+
+	my $line = Fugu::Timeout::wait_until(
+		10, 0.05,
+		sub {
+			my $text = Fugu::File->read($log) // '';
+			return $text =~ /(Proxy listening on \S+)/ ? $1 : undef;
+		} );
+
+	kill 'TERM', $pid;
+	waitpid $pid, 0;
+
+	like(
+		$line // '',
+		qr/\AProxy listening on 127\.0\.0\.1:[0-9]+\z/,
+		'the log line names the loopback address'
+	);
+	is( $?, 0, 'and the loop stops on SIGTERM' );
 };
 
 subtest 'the supervisor needs its three parts' => sub {

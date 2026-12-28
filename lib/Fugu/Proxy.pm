@@ -45,12 +45,17 @@ use Time::HiRes qw(time);
 # Thus the module keeps the Fugu core-Perl load contract, and an
 # installation without them still loads it.
 
+# The proxy forwards each request to each URL. On a wider address,
+# each host of the network can use it, and can reach the loopback
+# services of this host through it. Thus the listener binds the
+# loopback address only.
 use constant {
+	BIND_ADDRESS     => '127.0.0.1',
 	PORT_RANGE_START => 8080,
 	PORT_RANGE_END   => 8180,
 	READY_TIMEOUT    => 30,
-	STREAM_CHUNK     => 262144,     # 256KB
-	SEND_BUFFER      => 1048576,    # 1MB
+	STREAM_CHUNK     => 262144,        # 256KB
+	SEND_BUFFER      => 1048576,       # 1MB
 };
 
 # Fugu::Proxy->new(%args):
@@ -206,14 +211,11 @@ sub serve ( $self, $port )
 	# A client can disconnect in the middle of a transfer
 	local $SIG{PIPE} = 'IGNORE';
 
-	my $daemon = HTTP::Daemon->new(
-		LocalAddr => '0.0.0.0',
-		LocalPort => $port,
-		ReuseAddr => 1,
-		Listen    => 20,
-	) or die "Cannot listen on port $port: $!";
+	my $daemon = $self->_listen($port)
+	    or die 'Cannot listen on ' . BIND_ADDRESS . ":$port: $!";
 
-	$self->{log}->info( 'Proxy listening on 0.0.0.0:%d', $port );
+	$self->{log}->info( 'Proxy listening on %s:%d',
+		$daemon->sockhost, $daemon->sockport );
 
 	# The self-pipe makes the signal safe: the handler writes one
 	# byte, and the select loop notices it between requests instead
@@ -252,6 +254,19 @@ sub serve ( $self, $port )
 	$daemon->close;
 
 	return 1;
+}
+
+# $self->_listen($port):
+#	Return a listener on the loopback address, or undef. The
+#	caller loads HTTP::Daemon first.
+sub _listen ( $, $port )
+{
+	return HTTP::Daemon->new(
+		LocalAddr => BIND_ADDRESS,
+		LocalPort => $port,
+		ReuseAddr => 1,
+		Listen    => 20,
+	);
 }
 
 # $self->warm:
