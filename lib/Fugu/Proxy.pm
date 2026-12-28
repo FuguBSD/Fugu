@@ -283,16 +283,19 @@ sub warm ($self)
 }
 
 # $self->_find_free_port:
-#	Return the first port in the range that nothing holds.
+#	Return the first port in the range that nothing holds. The
+#	probe binds the address of the listener, and it sets no
+#	SO_REUSEADDR. With that option, a port that another program
+#	holds on the wildcard address binds on the loopback address.
 sub _find_free_port ($self)
 {
 	my ( $first, $last ) = @{ $self->{ports} };
 
 	for my $port ( $first .. $last ) {
 		my $sock = IO::Socket::INET->new(
+			LocalAddr => BIND_ADDRESS,
 			LocalPort => $port,
 			Proto     => 'tcp',
-			ReuseAddr => 1,
 			Listen    => 1,
 		) or next;
 		close $sock;

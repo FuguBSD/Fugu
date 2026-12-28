@@ -328,6 +328,38 @@ subtest 'the serve loop listens on the loopback address' => sub {
 	is( $?, 0, 'and the loop stops on SIGTERM' );
 };
 
+# The probe must agree with the listener. A port that another program
+# holds, on the loopback address or on the wildcard address, is not a
+# free port.
+subtest 'a port that another program holds is not free' => sub {
+	my $dir = tempdir( CLEANUP => 1 );
+
+	for my $address ( '127.0.0.1', '0.0.0.0' ) {
+		my $holder = IO::Socket::INET->new(
+			LocalAddr => $address,
+			LocalPort => 0,
+			Listen    => 1,
+			Proto     => 'tcp',
+			ReuseAddr => 1,
+		) or die "Cannot listen on $address: $!";
+		my $port = $holder->sockport;
+
+		my $proxy = Fugu::Proxy->new(
+			cache   => cache(),
+			pidfile => Fugu::Pidfile->new( path => "$dir/proxy.pid" ),
+			store => Fugu::StateFile->new( path => "$dir/state.json" )
+			    ->load,
+			ports => [ $port, $port ],
+		);
+
+		is( $proxy->_find_free_port, undef,
+			"a port held on $address is not free" );
+
+		close $holder;
+		is( $proxy->_find_free_port, $port, 'and it is free after' );
+	}
+};
+
 subtest 'the supervisor needs its three parts' => sub {
 	my $dir = tempdir( CLEANUP => 1 );
 
