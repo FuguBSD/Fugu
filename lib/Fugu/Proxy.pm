@@ -166,7 +166,10 @@ sub stop ($self)
 }
 
 # $self->wait_ready($timeout):
-#	Wait until the proxy takes a connection.
+#	Wait until the proxy takes a connection. A timed connect of
+#	IO::Socket::INET can return a socket for a refused connection,
+#	because it reads the EISCONN of its second connect(2) as a
+#	success. Only a socket with a peer is a connection.
 sub wait_ready ( $self, $timeout = READY_TIMEOUT )
 {
 	my $port = $self->port;
@@ -181,8 +184,9 @@ sub wait_ready ( $self, $timeout = READY_TIMEOUT )
 				Proto    => 'tcp',
 				Timeout  => 1,
 			) or return 0;
+			my $peer = $sock->connected;
 			close $sock;
-			return 1;
+			return defined $peer ? 1 : 0;
 		} );
 
 	return $ready ? 1 : 0;

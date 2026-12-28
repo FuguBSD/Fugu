@@ -12,6 +12,7 @@ use Test::More;
 use FindBin    qw($RealBin);
 use lib "$RealBin/../../lib";
 use File::Temp qw(tempdir);
+use IO::Socket::INET;
 
 # The cache maps a URL to a path with URI
 BEGIN {
@@ -242,6 +243,32 @@ subtest 'the supervisor reads its port from the store' => sub {
 	# complain
 	ok( $proxy->stop, 'stop is a success with no child' );
 	is( $proxy->port, undef, 'and the port is forgotten' );
+};
+
+# A refused connection must not read as a proxy that takes connections.
+# On macOS 27 the timed connect of IO::Socket::INET returns a socket
+# for a port that nothing listens on.
+subtest 'the readiness probe tells a closed port from an open one' => sub {
+	my $dir   = tempdir( CLEANUP => 1 );
+	my $store = Fugu::StateFile->new( path => "$dir/state.json" )->load;
+	my $proxy = Fugu::Proxy->new(
+		cache   => cache(),
+		pidfile => Fugu::Pidfile->new( path => "$dir/proxy.pid" ),
+		store   => $store,
+	);
+
+	my $listener = IO::Socket::INET->new(
+		LocalAddr => '127.0.0.1',
+		LocalPort => 0,
+		Listen    => 5,
+		Proto     => 'tcp',
+	) or die "Cannot listen on the loopback interface: $!";
+	$store->set( proxy_port => $listener->sockport );
+
+	is( $proxy->wait_ready(0), 1, 'an open port is ready' );
+
+	close $listener;
+	is( $proxy->wait_ready(0), 0, 'a closed port is not ready' );
 };
 
 subtest 'the supervisor needs its three parts' => sub {
