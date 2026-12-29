@@ -129,6 +129,9 @@ requires `Net::SSH2` lazily.
   verify the host key of the peer. The check must run on every connection, and
   before any authentication. The default is permissive: the module provisions a
   fresh guest, and such a guest holds a new key after each install.
+- **LIB-SSH-3** — `run_command` must give the remote command an empty standard
+  input. It must send the end of file before it reads the output, so a command
+  that reads its input ends.
 
 <a id="lib-statefile"></a>
 
