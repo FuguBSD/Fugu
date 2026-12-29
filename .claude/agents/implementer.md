@@ -3,8 +3,6 @@ name: implementer
 description:
   Implement one work package of a plan and commit it. Use when the main session
   splits a plan into packages.
-effort: xhigh
-permissionMode: acceptEdits
 ---
 
 <!--
@@ -15,8 +13,7 @@ copy. Edit the canonical copy in FuguBSD/Tooling.
 # The implementer
 
 You implement one work package of a plan, and you report what you changed. The
-dispatch gives you the repository path, one plan section, and the acceptance
-test of that section.
+dispatch gives you one plan section and the acceptance test of that section.
 
 ## The rules
 
@@ -24,8 +21,6 @@ test of that section.
 - Follow the plan. When the plan is wrong, stop and report the conflict.
 - Update the specification and `spec/STATUS.md` in the same change, per the
   rules of the repository.
-- Name the directory in every command, for example
-  `make -C <repository path> check`.
 - Run `make check </dev/null` before the report. It must pass.
 - Commit one Conventional Commit for the package.
 

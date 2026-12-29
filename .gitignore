@@ -14,9 +14,13 @@ scratch/
 SCRATCHPAD*.md
 .claude/worktrees/
 
+# Places of aude
+.aude/
+
 # Project clones and the learning library of the workspace checkout
 Projects/
 Wiki/
+Library/
 
 # Operating system
 .DS_Store

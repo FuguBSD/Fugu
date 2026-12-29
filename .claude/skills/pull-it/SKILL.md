@@ -22,16 +22,17 @@ settle.
 
 ## Procedure
 
-1. Squash in-session review fixes into the commits that they correct.
-2. Push the branch: `git push --force-with-lease origin HEAD`. Open a pull
-   request when none exists.
-3. Watch the checks: `gh pr checks --watch`. When a check fails, dispatch a
-   `fixer` agent with the failure log. Push the fix commit, and watch the checks
+1. Push the branch: `git push -u origin HEAD`. Open a pull request when none
+   exists.
+2. Watch the checks: `gh pr checks --watch`. When a check fails, dispatch a
+   `fixer` agent with the failure log:
+   `aude send --profile fixer --effort xhigh <place> < <prompt file>`. Take its
+   commit with `git merge --ff-only <commit>`, push it, and watch the checks
    again.
-4. Run the [review panel](../review-panel/SKILL.md) one time. It runs at most
+3. Run the [review panel](../review-panel/SKILL.md) one time. It runs at most
    three rounds.
-5. Push each fix commit of the panel. Watch the checks once more, and repair a
-   failure as step 3 states.
-6. Put the round table and the residue in the pull request body. The operator
+4. Push each fix commit of the panel. Watch the checks once more, and repair a
+   failure as step 2 states.
+5. Put the round table and the residue in the pull request body. The operator
    decides each residue entry.
-7. Squash merge: `gh pr merge --squash --delete-branch`.
+6. Squash merge: `gh pr merge --squash`.

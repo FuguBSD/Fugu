@@ -16,8 +16,9 @@ Merge a patch-level change to `main` without a pull request.
 
 ## Procedure
 
-1. Update `main` from the remote. Rebase the branch onto `main`.
-2. Run `make check`. It must pass.
-3. Squash merge the branch into `main`. Write one Conventional Commit message.
-4. Push `main`. Delete the branch.
-5. When CI runs on `main`, watch it. Fix a failure immediately.
+1. Run `git fetch origin`. Rebase the branch onto `origin/main`.
+2. Squash the branch into one commit. Write one Conventional Commit message.
+3. Run `make check </dev/null`. It must pass.
+4. Push the commit: `git push origin HEAD:main`.
+5. Do not delete the branch. `aude remove` owns the branch of a place.
+6. When CI runs on `main`, watch it. Fix a failure immediately.

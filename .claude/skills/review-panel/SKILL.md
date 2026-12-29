@@ -1,9 +1,9 @@
 ---
 name: review-panel
 description:
-  Review the change set of this branch with a panel of independent sub-agents
-  that share one review prompt. Use before a minor-level or major-level merge,
-  or when the user asks for a panel review.
+  Review the change set of this branch with a panel of independent agents that
+  share one review prompt. Use before a minor-level or major-level merge, or
+  when the user asks for a panel review.
 ---
 
 <!--
@@ -23,6 +23,24 @@ rounds. You dispatch each agent, and a `fixer` agent makes every fix.
   `scratch/` is scratch space, and not a repository file.
 - Reject a finding in the ledger with a reason that cites the code, the
   specification, or a decision.
+
+## The places
+
+Each agent works in a place of its own, with a name from the branch under
+review. Write each `/` of the branch as `-`:
+
+- `<branch>-rev-a-<N>`, `<branch>-rev-b-<N>`, and `<branch>-rev-c-<N>` for the
+  reviewers.
+- `<branch>-fix-<N>` for the fixer.
+
+`<N>` is the round number. So each round begins new agents, and each report
+comes back to you. Launch a reviewer with
+`aude send --profile reviewer --effort high <place> < <prompt file>`. Launch the
+fixer with `aude send --profile fixer --effort xhigh <place> < <prompt file>`.
+
+Give each path as an absolute path, because a place holds no `scratch/`. The
+`<repository path>` is your own place. A reviewer reads the files there, and not
+in its own place.
 
 ## The ledger
 
@@ -50,13 +68,15 @@ rounds. You dispatch each agent, and a `fixer` agent makes every fix.
    `scratch/review/fix-<N-1>.diff`.
 4. Merge the three reports into the ledger.
 5. In round one and round two, launch one `fixer` agent when the round holds an
-   accepted finding. Give it the repository path, the diff path, and the ledger
-   path.
-6. After the fixer commits, write the fix diff:
+   accepted finding. Give it the diff path and the ledger path.
+6. After the fixer report, take its commit: `git merge --ff-only <commit>`.
+7. Write the fix diff:
    `git diff <round commit>...HEAD > scratch/review/fix-<N>.diff`. When the
    fixer commits nothing, write no file.
-7. Stop after a round with no quorum finding, after a round whose fixer commits
+8. Stop after a round with no quorum finding, after a round whose fixer commits
    nothing, or after round three. Round three runs no fixer.
+9. After the last round, run `aude remove <place>` for each place that the panel
+   made, without `-f`.
 
 Round two and round three review the fix diff of the last round, and each file
 that the fixer report cites.
@@ -92,4 +112,5 @@ The pull request body holds the result of the panel:
 ```
 
 The residue is each quorum finding of round three, each `open` entry, and each
-quorum finding that no fixer fixed. The operator decides each one.
+quorum finding that no fixer fixed. The operator decides each one. Below the
+table, the pull request body names each place that `aude remove` refused.

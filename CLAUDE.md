@@ -60,7 +60,9 @@ holds the design, and the plan holds the steps.
 
 ## Workflow
 
-- Run `make check` before each commit. It must pass.
+- Run `make check </dev/null` before each commit. It must pass.
+- Before the first edit, run `git fetch origin` and
+  `git merge --ff-only origin/main`. When git refuses, continue on your base.
 - Write Conventional Commits: `<type>(<scope>): <description>`. The types are
   `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, and
   `chore`.
@@ -69,8 +71,10 @@ holds the design, and the plan holds the steps.
 - Merge a minor-level or major-level change with
   [pull-it](.claude/skills/pull-it/SKILL.md). It runs the
   [review panel](.claude/skills/review-panel/SKILL.md).
-- Carry the work while the context has room. Start a new session when it does
-  not.
+- Dispatch a named agent with
+  `aude send --profile <name> --effort <level> <place>`. The level is `high` for
+  a `reviewer`, and `xhigh` for a `fixer` or an `implementer`. Give the agent
+  absolute paths.
 
 ## Documentation
 

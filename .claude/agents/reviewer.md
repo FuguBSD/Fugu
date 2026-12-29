@@ -3,8 +3,6 @@ name: reviewer
 description:
   Review one committed diff of this repository and report each defect. Use as
   one member of the review panel.
-disallowedTools: [Edit, Write, NotebookEdit]
-effort: high
 ---
 
 <!--
